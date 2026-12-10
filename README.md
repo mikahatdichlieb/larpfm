@@ -11,7 +11,7 @@
 ## Features
 
 - Plays any YouTube video or live stream as audio only. No browser, no video decoding.
-- Stations are your own list: `founder mode`, `9-5 escape`, `dark ambient for building at 3am`, whatever you like. Add, edit, reorder and delete them inside the app.
+- Comes with two stations, `founder mode` and the official Claude FM live stream. Add your own, and edit, reorder or delete them inside the app.
 - Live streams show `LIVE` instead of a timer; regular videos show a progress bar with seeking.
 - Four audio-reactive ASCII backgrounds (Bars, Flame, Rain, Dream) driven by the actual audio, split into eight frequency bands.
 - Eleven color themes, including one that follows your terminal's own palette.
@@ -70,11 +70,11 @@ name = "founder mode"
 url = "ytsearch1:deep focus coding music live"
 
 [[station]]
-name = "9-5 escape"
-url = "ytsearch1:lofi hip hop radio live"
+name = "claude fm"
+url = "https://www.youtube.com/watch?v=tRsQsTMvPNg"
 ```
 
-`url` is a YouTube link (`https://www.youtube.com/watch?v=...`), or `ytsearch1:your query`, which plays the top search result. The stations created on first run use searches, so a station may land on a normal video instead of a stream. Paste a link to pin a specific stream.
+`url` is a YouTube link (`https://www.youtube.com/watch?v=...`), or `ytsearch1:your query`, which plays the top search result. The `founder mode` station created on first run is a search, so it may land on a normal video instead of a stream. Paste a link to pin a specific stream.
 
 Your choices (theme, logo, visual, volume, last station) are stored next to it in `state.toml`.
 

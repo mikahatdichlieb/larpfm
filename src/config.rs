@@ -43,12 +43,8 @@ name = "founder mode"
 url = "ytdl://ytsearch1:deep focus coding music live"
 
 [[station]]
-name = "9-5 escape"
-url = "ytdl://ytsearch1:lofi hip hop radio live"
-
-[[station]]
-name = "dark ambient for building at 3am"
-url = "ytdl://ytsearch1:dark ambient music for deep work"
+name = "claude fm"
+url = "https://www.youtube.com/watch?v=tRsQsTMvPNg"
 "#;
 
 /// Per-user config dir. No fallback to the shared temp dir: files there could be planted by others.
@@ -65,7 +61,18 @@ pub fn stations_path() -> Option<PathBuf> {
 
 pub fn parse_stations(s: &str) -> Result<Vec<Station>, String> {
     toml::from_str::<Stations>(s)
-        .map(|s| s.station)
+        .map(|s| {
+            s.station
+                .into_iter()
+                .map(|mut st| {
+                    // a bare `ytsearch1:query` written by hand needs the prefix mpv expects
+                    if st.url.trim().starts_with("ytsearch") {
+                        st.url = format!("ytdl://{}", st.url.trim());
+                    }
+                    st
+                })
+                .collect()
+        })
         .map_err(|e| e.to_string())
 }
 
@@ -152,8 +159,8 @@ mod tests {
     #[test]
     fn seed_parses() {
         let v = parse_stations(SEED).unwrap();
-        assert_eq!(v.len(), 3);
-        assert_eq!(v[1].name, "9-5 escape");
+        assert_eq!(v.len(), 2);
+        assert_eq!(v[1].name, "claude fm");
     }
 
     #[test]
@@ -178,6 +185,12 @@ mod tests {
         }];
         let body = toml::to_string(&StationsRef { station: &v }).unwrap();
         assert_eq!(parse_stations(&body).unwrap(), v);
+    }
+
+    #[test]
+    fn bare_search_urls_get_the_mpv_prefix() {
+        let v = parse_stations("[[station]]\nname = \"x\"\nurl = \"ytsearch1:lofi\"").unwrap();
+        assert_eq!(v[0].url, "ytdl://ytsearch1:lofi");
     }
 
     #[test]
