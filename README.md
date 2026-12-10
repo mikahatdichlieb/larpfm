@@ -29,7 +29,7 @@
 ## Install
 
 ```sh
-cargo install --git https://github.com/mikahatdichlieb/larpfm
+cargo install larpfm
 ```
 
 Or build from a checkout:
