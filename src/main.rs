@@ -1,4 +1,5 @@
 mod stations;
+mod logos;
 mod theme;
 mod ui;
 
@@ -14,10 +15,11 @@ pub struct App {
     pub menu: bool,
     pub settings: bool,
     pub theme: usize,
+    pub logo: usize,
 }
 
 fn main() -> std::io::Result<()> {
-    let mut app = App { sel: 0, playing: true, volume: 100, elapsed: 0, total: 3600, menu: false, settings: false, theme: theme::DEFAULT };
+    let mut app = App { sel: 0, playing: true, volume: 100, elapsed: 0, total: 3600, menu: false, settings: false, theme: theme::DEFAULT, logo: 0 };
     let mut term = ratatui::init(); // also installs a panic hook that restores the terminal
     let mut last = Instant::now();
     let n = stations::STATIONS.len();
@@ -29,11 +31,14 @@ fn main() -> std::io::Result<()> {
                     continue;
                 }
                 let nt = theme::THEMES.len();
+                let nl = logos::NAMES.len();
                 if app.settings {
                     match k.code {
                         KeyCode::Char('q') => break,
                         KeyCode::Up | KeyCode::Char('k') if n > 0 => app.theme = (app.theme + nt - 1) % nt,
                         KeyCode::Down | KeyCode::Char('j') => app.theme = (app.theme + 1) % nt,
+                        KeyCode::Left | KeyCode::Char('h') => app.logo = (app.logo + nl - 1) % nl,
+                        KeyCode::Right | KeyCode::Char('l') => app.logo = (app.logo + 1) % nl,
                         KeyCode::Esc | KeyCode::Enter | KeyCode::Char('s') => app.settings = false,
                         _ => {}
                     }

@@ -1,27 +1,6 @@
-use crate::{stations::STATIONS, theme::{Theme, THEMES}, App};
+use crate::{logos,stations::STATIONS, theme::{Theme, THEMES}, App};
 use ratatui::{prelude::*, widgets::*};
 
-
-const FONT: [(char, [&str; 5]); 6] = [
-    ('L', ["#....", "#....", "#....", "#....", "#####"]),
-    ('A', [".###.", "#...#", "#####", "#...#", "#...#"]),
-    ('R', ["####.", "#...#", "####.", "#..#.", "#...#"]),
-    ('P', ["####.", "#...#", "####.", "#....", "#...."]),
-    ('F', ["#####", "#....", "####.", "#....", "#...."]),
-    ('M', ["#...#", "##.##", "#.#.#", "#...#", "#...#"]),
-];
-
-fn logo(t: &Theme) -> Vec<Line<'static>> {
-    (0..5)
-        .map(|r| {
-            let row: String = FONT
-                .iter()
-                .map(|(_, g)| g[r].replace('#', "██").replace('.', "  ") + "  ")
-                .collect();
-            Line::from(row.trim_end().to_string().fg(t.accent).bold())
-        })
-        .collect()
-}
 
 fn mmss(s: u32) -> String {
     format!("{:02}:{:02}", s / 60, s % 60)
@@ -38,10 +17,26 @@ fn key<'a>(t: &Theme, k: &'a str, d: &'a str) -> Vec<Span<'a>> {
 }
 
 fn settings(f: &mut Frame, app: &App, t: &Theme) {
-    let h = THEMES.len() as u16 + 6;
-    let a = Layout::vertical([Constraint::Length(h)]).flex(layout::Flex::Center).split(f.area())[0];
+    let logo = logos::lines(app.logo, t.accent);
+    let lh = logo.len() as u16;
+    let h = THEMES.len() as u16 + 8;
+    let show = f.area().height >= lh + 2 + h;
+    let (lh, gap) = if show { (lh, 2) } else { (0, 0) };
+    let col = Layout::vertical([Constraint::Length(lh + gap + h)])
+        .flex(layout::Flex::Center)
+        .split(f.area())[0];
+    let [lg, _, a] = Layout::vertical([Constraint::Length(lh), Constraint::Length(gap), Constraint::Length(h)]).areas(col);
+    if show {
+        f.render_widget(Paragraph::new(logo).alignment(Alignment::Center), lg);
+    }
     let a = Layout::horizontal([Constraint::Length(40)]).flex(layout::Flex::Center).split(a)[0];
-    let mut lines = vec![Line::from("SETTINGS".fg(t.accent)), Line::from("accent theme".fg(t.dim)), "".into()];
+    let mut lines = vec![
+        Line::from("SETTINGS".fg(t.accent)),
+        "".into(),
+        Line::from(vec!["logo  ".fg(t.dim), "‹ ".fg(t.accent), logos::NAMES[app.logo].white().bold(), " ›".fg(t.accent)]),
+        "".into(),
+        Line::from("accent theme".fg(t.dim)),
+    ];
     for (i, th) in THEMES.iter().enumerate() {
         let sel = i == app.theme;
         lines.push(Line::from(vec![
@@ -51,7 +46,11 @@ fn settings(f: &mut Frame, app: &App, t: &Theme) {
         ]));
     }
     lines.push("".into());
-    lines.push(Line::from(vec!["↑/↓".white().bold(), " choose   ".fg(t.dim), "esc".white().bold(), " back".fg(t.dim)]));
+    lines.push(Line::from(vec![
+        "↑/↓".white().bold(), " theme  ".fg(t.dim),
+        "←/→".white().bold(), " logo  ".fg(t.dim),
+        "esc".white().bold(), " back".fg(t.dim),
+    ]));
     f.render_widget(panel(t, lines), a);
 }
 
@@ -63,7 +62,8 @@ pub fn draw(f: &mut Frame, app: &App) {
     let w = f.area().width.min(72);
     let n = STATIONS.len() as u16;
     let (sg, sh) = if n > 0 { (1, n + 4) } else { (0, 0) }; // no stations: hide the panel
-    let h = 5 + 2 + 5 + sg + sh + 1 + 5;
+    let lh = logos::rows(app.logo).len() as u16;
+    let h = lh + 2 + 5 + sg + sh + 1 + 5;
     let col = Layout::vertical([Constraint::Length(h)])
         .flex(layout::Flex::Center)
         .split(f.area())[0];
@@ -71,7 +71,7 @@ pub fn draw(f: &mut Frame, app: &App) {
         .flex(layout::Flex::Center)
         .split(col)[0];
     let [lg, _, np, _, st, _, ct] = Layout::vertical([
-        Constraint::Length(5),
+        Constraint::Length(lh),
         Constraint::Length(2),
         Constraint::Length(5),
         Constraint::Length(sg),
@@ -81,7 +81,7 @@ pub fn draw(f: &mut Frame, app: &App) {
     ])
     .areas(col);
 
-    f.render_widget(Paragraph::new(logo(t)).alignment(Alignment::Center), lg);
+    f.render_widget(Paragraph::new(logos::lines(app.logo, t.accent)).alignment(Alignment::Center), lg);
 
     // now playing
     let title = STATIONS.get(app.sel).copied().unwrap_or("nothing playing");
