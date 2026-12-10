@@ -3,8 +3,16 @@ use ratatui::style::Color;
 pub const MODES: &[&str] = &["Off", "Bars", "Flame", "Rain", "Dream"];
 pub const BANDS: usize = 8;
 /// Frequency bands (Hz) analysed inside mpv; level data arrives via `player::Ev::Band`.
-pub const EDGES: [(u32, u32); BANDS] =
-    [(40, 100), (100, 200), (200, 400), (400, 800), (800, 1600), (1600, 3200), (3200, 6400), (6400, 14000)];
+pub const EDGES: [(u32, u32); BANDS] = [
+    (40, 100),
+    (100, 200),
+    (200, 400),
+    (400, 800),
+    (800, 1600),
+    (1600, 3200),
+    (3200, 6400),
+    (6400, 14000),
+];
 
 const FLAME: &[u8] = b" .:^*sx#S@";
 const DREAM: [char; 7] = [' ', '·', '+', '▴', '▲', '○', '●'];
@@ -19,7 +27,11 @@ fn ramp(accent: Color, t: f32) -> Color {
             let lerp = |a: f32, b: f32, t: f32| a + (b - a) * t;
             let ch = |c: u8| {
                 let c = c as f32;
-                if t > 0.97 { lerp(c, 255.0, 0.5) } else { lerp(c * 0.12, c * 0.85, t) }
+                if t > 0.97 {
+                    lerp(c, 255.0, 0.5)
+                } else {
+                    lerp(c * 0.12, c * 0.85, t)
+                }
             };
             Color::Rgb(ch(r) as u8, ch(g) as u8, ch(b) as u8)
         }
@@ -93,7 +105,9 @@ impl Viz {
             let db = self.acc[b];
             self.refdb[b] = db.max(self.refdb[b] - dt).max(-50.0);
             // 36 dB window under the band's own recent peak, squared so only real peaks reach the top
-            let target = ((db - (self.refdb[b] - 36.0)) / 36.0).clamp(0.0, 1.0).powi(2);
+            let target = ((db - (self.refdb[b] - 36.0)) / 36.0)
+                .clamp(0.0, 1.0)
+                .powi(2);
             self.lv[b] = target.max(self.lv[b] * 0.85f32.powf(k));
             self.acc[b] = -90.0;
         }
@@ -133,7 +147,11 @@ impl Viz {
             for y in 0..h {
                 let from_bottom = (h - 1 - y) as f32;
                 let fill = (v - from_bottom).clamp(0.0, 1.0);
-                let ch = if fill >= 1.0 { '█' } else { EIGHTHS[(fill * 8.0) as usize] };
+                let ch = if fill >= 1.0 {
+                    '█'
+                } else {
+                    EIGHTHS[(fill * 8.0) as usize]
+                };
                 if ch != ' ' {
                     let color = ramp(self.accent, 0.3 + 0.7 * from_bottom / h as f32);
                     for dx in 0..2 {
@@ -156,9 +174,12 @@ impl Viz {
         let cool = 2.6 / h as f32; // flames reach roughly half the screen at full level
         for y in 0..h - 1 {
             for x in 0..w {
-                let at = |yy: usize, xx: isize| self.heat[yy.min(h - 1) * w + xx.clamp(0, w as isize - 1) as usize];
+                let at = |yy: usize, xx: isize| {
+                    self.heat[yy.min(h - 1) * w + xx.clamp(0, w as isize - 1) as usize]
+                };
                 let xi = x as isize;
-                let avg = (at(y + 1, xi - 1) + at(y + 1, xi) + at(y + 1, xi + 1) + at(y + 2, xi)) / 4.0;
+                let avg =
+                    (at(y + 1, xi - 1) + at(y + 1, xi) + at(y + 1, xi + 1) + at(y + 2, xi)) / 4.0;
                 let r = self.rnd();
                 self.heat[y * w + x] = (avg - cool * (0.6 + r * 0.8)).max(0.0);
             }
@@ -191,7 +212,11 @@ impl Viz {
                     self.head[x] = -1.0;
                 } else {
                     let n = self.rnd();
-                    let code = if n < 0.7 { 0xFF66 + (n / 0.7 * 55.0) as u32 } else { 0x30 + ((n - 0.7) / 0.3 * 42.0) as u32 };
+                    let code = if n < 0.7 {
+                        0xFF66 + (n / 0.7 * 55.0) as u32
+                    } else {
+                        0x30 + ((n - 0.7) / 0.3 * 42.0) as u32
+                    };
                     self.rain[y * w + x] = 1.0;
                     self.rain_ch[y * w + x] = char::from_u32(code).unwrap_or('0');
                 }
@@ -200,7 +225,10 @@ impl Viz {
         for i in 0..w * h {
             let v = self.rain[i];
             if v > 0.08 {
-                self.cells[i] = (self.rain_ch[i], ramp(self.accent, if v > 0.97 { 1.0 } else { v * 0.9 }));
+                self.cells[i] = (
+                    self.rain_ch[i],
+                    ramp(self.accent, if v > 0.97 { 1.0 } else { v * 0.9 }),
+                );
             }
         }
     }
@@ -237,7 +265,17 @@ mod tests {
         for mode in 0..MODES.len() {
             for (w, h) in [(0, 0), (1, 1), (80, 24), (200, 60)] {
                 v.feed(0, -10.0);
-                v.step(0.05, w, h, mode, if mode % 2 == 0 { Color::Cyan } else { Color::Rgb(203, 166, 247) });
+                v.step(
+                    0.05,
+                    w,
+                    h,
+                    mode,
+                    if mode % 2 == 0 {
+                        Color::Cyan
+                    } else {
+                        Color::Rgb(203, 166, 247)
+                    },
+                );
                 assert_eq!(v.cells.len(), w * h);
             }
         }

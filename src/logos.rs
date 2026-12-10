@@ -11,7 +11,12 @@ const FONT: [[&str; 5]; 6] = [
     ["#...#", "##.##", "#.#.#", "#...#", "#...#"], // M
 ];
 
-const COMPACT: &[&str] = &["▜       ▄▖▖  ▖", "▐ ▀▌▛▘▛▌▙▖▛▖▞▌", "▐▖█▌▌ ▙▌▌ ▌▝ ▌", "      ▌       "];
+const COMPACT: &[&str] = &[
+    "▜       ▄▖▖  ▖",
+    "▐ ▀▌▛▘▛▌▙▖▛▖▞▌",
+    "▐▖█▌▌ ▙▌▌ ▌▝ ▌",
+    "      ▌       ",
+];
 
 const GOTHIC: &[&str] = &[
     " ██▓    ▄▄▄       ██▀███   ██▓███    █████▒███▄ ▄███▓",
@@ -56,18 +61,29 @@ const DRIP: &[&str] = &[
 pub fn rows(i: usize) -> Vec<String> {
     let mut r: Vec<String> = match i {
         0 => (0..5)
-            .map(|y| FONT.iter().map(|g| g[y].replace('#', "██").replace('.', "  ") + "  ").collect::<String>())
+            .map(|y| {
+                FONT.iter()
+                    .map(|g| g[y].replace('#', "██").replace('.', "  ") + "  ")
+                    .collect::<String>()
+            })
             .collect(),
-        _ => [COMPACT, GOTHIC, SMOKE, DRIP][i - 1].iter().map(|s| s.to_string()).collect(),
+        _ => [COMPACT, GOTHIC, SMOKE, DRIP][i - 1]
+            .iter()
+            .map(|s| s.to_string())
+            .collect(),
     };
     while r.last().is_some_and(|l| l.trim().is_empty()) {
         r.pop();
     }
     let w = r.iter().map(|l| l.chars().count()).max().unwrap_or(0);
-    r.iter_mut().for_each(|l| l.extend(std::iter::repeat(' ').take(w - l.chars().count())));
+    r.iter_mut()
+        .for_each(|l| l.extend(std::iter::repeat_n(' ', w - l.chars().count())));
     r
 }
 
 pub fn lines(i: usize, accent: Color) -> Vec<Line<'static>> {
-    rows(i).into_iter().map(|l| Line::from(l.fg(accent).bold())).collect()
+    rows(i)
+        .into_iter()
+        .map(|l| Line::from(l.fg(accent).bold()))
+        .collect()
 }
